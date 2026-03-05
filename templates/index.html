@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多模态Deepseek智能助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 1400px;
+            height: 900px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* 左侧聊天区 */
+        .chat-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #e0e0e0;
+        }
+
+        .chat-header {
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            position: relative;
+        }
+
+        .chat-header h2 {
+            margin-bottom: 10px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .user-message {
+            align-items: flex-end;
+        }
+
+        .bot-message {
+            align-items: flex-start;
+        }
+
+        .message-bubble {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 14px;
+            line-height: 1.4;
+            position: relative;
+        }
+
+        .user-message .message-bubble {
+            background: #667eea;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .bot-message .message-bubble {
+            background: white;
+            color: #333;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: #999;
+            margin-top: 4px;
+            margin-left: 8px;
+            margin-right: 8px;
+        }
+
+        .chat-input-area {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        #user-input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        #user-input:focus {
+            border-color: #667eea;
+        }
+
+        #user-input:disabled {
+            background: #f5f5f5;
+            cursor: not-allowed;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #e0e0e0;
+        }
+
+        .btn-secondary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        .file-input-wrapper input[type="file"] {
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .file-input-wrapper input[type="file"]:disabled {
+            cursor: not-allowed;
+        }
+
+        /* 右侧功能区 */
+        .function-section {
+            width: 400px;
+            display: flex;
+            flex-direction: column;
+            background: #fafafa;
+        }
+
+        .image-preview {
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .image-preview h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .preview-box {
+            width: 100%;
+            height: 200px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .preview-box img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .keyword-cloud {
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .keyword-cloud h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .keywords-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .keyword-tag {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .keyword-score {
+            background: rgba(255,255,255,0.3);
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 10px;
+        }
+
+        .generation-panel {
+            padding: 20px;
+            flex: 1;
+        }
+
+        .generation-panel h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .generation-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        .generation-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .generated-image {
+            width: 100%;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #f0f0f0;
+            margin-top: 20px;
+        }
+
+        .generated-image img {
+            width: 100%;
+            display: block;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 左侧聊天区 -->
+        <div class="chat-section">
+            <div class="chat-header">
+                <h2>🤖 AI 智能助手</h2>
+                <p>支持文字聊天、图片识别、AI 绘图</p>
+            </div>
+
+            <div class="chat-messages" id="chat-messages">
+                <div class="message bot-message">
+                    <div class="message-bubble">
+                        你好！我是你的智能助手。我可以：
+                        <br>💬 普通文字聊天
+                        <br>🖼️ 识别图片内容
+                        <br>🎨 根据描述生成图片
+                        <br><br>有什么我可以帮你的吗？
+                    </div>
+                    <div class="message-time">刚刚</div>
+                </div>
+            </div>
+
+            <div class="chat-input-area">
+                <div class="input-group">
+                    <input type="text" id="user-input" placeholder="输入消息...">
+                    <button class="btn btn-primary" id="send-btn">发送</button>
+                    <div class="file-input-wrapper">
+                        <button class="btn btn-secondary" id="upload-btn">上传图片</button>
+                        <input type="file" id="image-input" accept="image/*">
+                    </div>
+                </div>
+                <div style="font-size: 12px; color: #999; text-align: center;">
+                    支持文字聊天、图片识别，如需生成图片请在右侧输入描述
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧功能区 -->
+        <div class="function-section">
+            <div class="image-preview">
+                <h3>🖼️ 当前图片</h3>
+                <div class="preview-box" id="image-preview-box">
+                    <img id="preview-image" src="" style="display: none;">
+                    <span id="no-image-text" style="color: #999;">暂无图片</span>
+                </div>
+                <button class="btn btn-secondary" onclick="clearImage()" style="width: 100%;" id="clear-image-btn" disabled>清除图片</button>
+            </div>
+
+            <div class="keyword-cloud">
+                <h3>提取的关键词</h3>
+                <div class="keywords-container" id="keywords-container">
+                    <div style="color: #999;">上传图片后自动分析</div>
+                </div>
+            </div>
+
+            <div class="generation-panel">
+                <h3>AI 绘图</h3>
+                <input type="text" class="generation-input" id="generation-prompt" placeholder="输入图片描述...">
+                <div class="generation-actions">
+                    <button class="btn btn-primary" onclick="generateImage()" style="flex: 1;" id="generate-btn">生成图片</button>
+                    <button class="btn btn-secondary" onclick="useKeywordsAsPrompt()">使用关键词</button>
+                </div>
+                <div class="generated-image" id="generated-image-container">
+                    <img id="generated-image" src="" style="display: none;">
+                    <div id="generating-indicator" style="display: none; text-align: center; padding: 20px;">
+                        <div class="loading" style="margin: 0 auto 10px;"></div>
+                        <div>正在生成图片，请稍候...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // 对话历史
+    let messageHistory = [];
+    let currentImageData = null;
+    let currentKeywords = [];
+    let isProcessing = false;  // 新增：防止重复发送
+
+    // 获取DOM元素
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+    const imageInput = document.getElementById('image-input');
+    const uploadBtn = document.getElementById('upload-btn');
+
+    // 发送普通消息或图片分析
+    async function sendMessage() {
+        // 如果正在处理中，直接返回
+        if (isProcessing) {
+            console.log('正在处理中，请稍候...');
+            return;
+        }
+
+        const message = userInput.value.trim();
+
+        // 检查是否有待上传的图片
+        if (imageInput.files.length > 0) {
+            isProcessing = true;
+            setInputState(true);
+
+            const file = imageInput.files[0];
+            await analyzeAndSendImage(file, message);
+
+            // 清空图片输入
+            imageInput.value = '';
+            clearImage();
+
+            setInputState(false);
+            isProcessing = false;
+            return;
+        }
+
+        if (!message) return;
+
+        // 开始处理
+        isProcessing = true;
+        setInputState(true);
+
+        // 显示用户消息
+        addMessage(message, 'user');
+        userInput.value = '';
+
+        // 添加到历史
+        messageHistory.push({ role: 'user', content: message });
+
+        try {
+            // 调用API
+            const response = await fetch('/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    message: message,
+                    history: messageHistory.slice(-20)  // 修改这里：只发送最近20条（10轮对话）
+                })
+            });
+
+            const data = await response.json();
+
+            // 显示机器人回复
+            addMessage(data.response, 'bot');
+            messageHistory.push({ role: 'assistant', content: data.response });
+
+        } catch (error) {
+            console.error('Error:', error);
+            addMessage('抱歉，发生了错误，请稍后重试。', 'bot');
+        } finally {
+            // 结束处理
+            isProcessing = false;
+            setInputState(false);
+        }
+    }
+
+    // 分析图片并发送
+    async function analyzeAndSendImage(file, userText) {
+        // 显示预览
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const preview = document.getElementById('preview-image');
+            preview.src = e.target.result;
+            preview.style.display = 'block';
+            document.getElementById('no-image-text').style.display = 'none';
+            document.getElementById('clear-image-btn').disabled = false;
+
+            currentImageData = {
+                file: file,
+                preview: e.target.result
+            };
+        };
+        reader.readAsDataURL(file);
+
+        // 显示上传中的消息
+        addMessage('正在分析图片...', 'bot');
+
+        const formData = new FormData();
+        formData.append('image', file);
+        formData.append('text', userText);
+        formData.append('history', JSON.stringify(messageHistory.slice(-20)));
+
+        try {
+            const response = await fetch('/analyze_image', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            // 显示关键词
+            displayKeywords(data.keywords);
+            currentKeywords = data.keywords;
+
+            // 显示分析结果
+            addMessage(data.response, 'bot');
+            messageHistory.push({ role: 'assistant', content: data.response });
+
+            // 清空输入框
+            userInput.value = '';
+
+        } catch (error) {
+            console.error('Error:', error);
+            addMessage('图片分析失败，请重试。', 'bot');
+        }
+    }
+
+    // 设置输入状态（禁用/启用）
+    function setInputState(disabled) {
+        userInput.disabled = disabled;
+        sendBtn.disabled = disabled;
+        imageInput.disabled = disabled;
+        uploadBtn.disabled = disabled;
+
+        if (disabled) {
+            userInput.placeholder = '处理中，请稍候...';
+        } else {
+            userInput.placeholder = '输入消息...';
+            // 如果还有图片，恢复图片提示
+            if (imageInput.files.length > 0) {
+                userInput.placeholder = `已选择图片: ${imageInput.files[0].name}，输入文字后按回车发送...`;
+            }
+        }
+    }
+
+    // 处理图片上传
+    function handleImageUpload() {
+        const file = imageInput.files[0];
+        if (!file) return;
+
+        // 显示提示
+        userInput.placeholder = `已选择图片: ${file.name}，输入文字后按回车发送...`;
+        userInput.focus();
+    }
+
+    // 显示关键词
+    function displayKeywords(keywords) {
+        const container = document.getElementById('keywords-container');
+        container.innerHTML = '';
+
+        keywords.forEach(kw => {
+            const tag = document.createElement('span');
+            tag.className = 'keyword-tag';
+            tag.innerHTML = `${kw.word} <span class="keyword-score">${kw.score.toFixed(2)}</span>`;
+            container.appendChild(tag);
+        });
+    }
+
+    // 生成图片
+    async function generateImage() {
+        if (isProcessing) {
+            alert('正在处理中，请稍候...');
+            return;
+        }
+
+        const prompt = document.getElementById('generation-prompt').value;
+        if (!prompt && currentKeywords.length === 0) {
+            alert('请输入图片描述或使用关键词');
+            return;
+        }
+
+        isProcessing = true;
+        setInputState(true);
+
+        // 显示生成中
+        document.getElementById('generating-indicator').style.display = 'block';
+        document.getElementById('generated-image').style.display = 'none';
+        document.getElementById('generate-btn').disabled = true;
+
+        try {
+            const response = await fetch('/generate_image', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    prompt: prompt,
+                    history: messageHistory,
+                    reference_images: currentImageData ? [currentImageData.file.name] : []
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                // 显示生成的图片（使用返回的URL）
+                const generatedImg = document.getElementById('generated-image');
+
+                // 方式1：使用URL
+                generatedImg.src = data.image_url;
+
+                // 方式2：如果后端返回了base64，也可以直接用
+                // generatedImg.src = data.image_base64;
+
+                generatedImg.style.display = 'block';
+
+                // 添加一条系统消息
+                addMessage(`✨ 已生成图片，使用关键词: ${data.used_keywords.join(', ')}`, 'bot');
+
+                console.log('增强提示词:', data.enhanced_prompt);
+                console.log('图片URL:', data.image_url);
+            } else {
+                alert('生成失败: ' + data.error);
+            }
+
+        } catch (error) {
+            console.error('Error:', error);
+            alert('生成图片失败，请重试');
+        } finally {
+            document.getElementById('generating-indicator').style.display = 'none';
+            document.getElementById('generate-btn').disabled = false;
+            isProcessing = false;
+            setInputState(false);
+        }
+    }
+
+    // 使用关键词作为生图提示
+    function useKeywordsAsPrompt() {
+        if (currentKeywords.length === 0) {
+            alert('没有可用的关键词，请先上传图片');
+            return;
+        }
+
+        const keywordText = currentKeywords.map(k => k.word).join(', ');
+        document.getElementById('generation-prompt').value = keywordText;
+    }
+
+    // 清空当前图片
+    function clearImage() {
+        document.getElementById('preview-image').style.display = 'none';
+        document.getElementById('no-image-text').style.display = 'block';
+        document.getElementById('clear-image-btn').disabled = true;
+        imageInput.value = '';
+        document.getElementById('keywords-container').innerHTML = '<div style="color: #999;">上传图片后自动分析</div>';
+        userInput.placeholder = '输入消息...';
+
+        currentImageData = null;
+        currentKeywords = [];
+    }
+
+    // 添加消息到聊天框
+    function addMessage(text, sender) {
+        const messagesDiv = document.getElementById('chat-messages');
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${sender}-message`;
+
+        const bubble = document.createElement('div');
+        bubble.className = 'message-bubble';
+        bubble.textContent = text;
+
+        const time = document.createElement('div');
+        time.className = 'message-time';
+        time.textContent = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+
+        messageDiv.appendChild(bubble);
+        messageDiv.appendChild(time);
+        messagesDiv.appendChild(messageDiv);
+
+        // 滚动到底部
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    // 清空历史
+    async function clearHistory() {
+        if (confirm('确定清空对话历史吗？')) {
+            messageHistory = [];
+            document.getElementById('chat-messages').innerHTML = `
+                <div class="message bot-message">
+                    <div class="message-bubble">
+                        你好！我是你的智能助手。我可以：
+                        <br>普通文字聊天
+                        <br>识别图片内容
+                        <br>根据描述生成图片（暂只支持英文提示词）
+                        <br><br>有什么我可以帮你的吗？
+                    </div>
+                    <div class="message-time">刚刚</div>
+                </div>
+            `;
+
+            await fetch('/clear_history', { method: 'POST' });
+        }
+    }
+
+    // 事件监听器
+    document.addEventListener('DOMContentLoaded', function() {
+        // 移除所有内联事件监听器，统一用addEventListener
+
+        // 发送按钮点击
+        sendBtn.addEventListener('click', sendMessage);
+
+        // 回车发送
+        userInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // 图片选择
+        imageInput.addEventListener('change', handleImageUpload);
+
+        // 清空历史按钮
+        const header = document.querySelector('.chat-header');
+        const clearBtn = document.createElement('button');
+        clearBtn.className = 'btn btn-secondary';
+        clearBtn.style.cssText = 'position: absolute; top: 20px; right: 20px; padding: 6px 12px; font-size: 12px;';
+        clearBtn.textContent = '清空历史';
+        clearBtn.onclick = clearHistory;
+        header.appendChild(clearBtn);
+    });
+    </script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# logs
+*.log
+
+# models
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+
+# features
+*.pkl
+
+# torch cache
+*.pt
+
+# checkpoints
+CLIP/clip_checkpoints/
+
+# generated images
+CLIP/generated/
+
+# python cache
+__pycache__/
+*.pyc
+
+# idea
+.idea/
